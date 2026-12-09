@@ -8,6 +8,10 @@
 
 Crie uma conta em `POST /auth/registro`, faça login em `POST /auth/login` e cole o token no botão **Authorize** para testar todos os endpoints.
 
+### 🖥️ Front-end
+
+A API já tem um front-end que a consome: **[lucasryan-dev.github.io/finequilibra-web](https://lucasryan-dev.github.io/finequilibra-web/)**, feito em HTML, CSS e JavaScript e publicado no GitHub Pages ([código](https://github.com/lucasryan-dev/finequilibra-web)). Lá dá para entrar, ver o resumo do mês com a regra 50/30/20 e cadastrar ou excluir lançamentos.
+
 > ✅ A API roda no plano **Starter** do Render: fica sempre ligada, sem demora no primeiro acesso.
 
 > 🚧 **Projeto em desenvolvimento.** Estou construindo esta API em etapas para estudar e praticar desenvolvimento back-end. Acompanhe a evolução no [roadmap](#️-roadmap) e no histórico de commits.
@@ -134,7 +138,7 @@ Na raiz do projeto ficam também o `Dockerfile` (imagem da aplicação), o `dock
 - **Documentação gerada a partir do código**: o springdoc lê os controllers, os DTOs e as anotações de validação e monta a especificação OpenAPI sozinho, então a documentação nunca fica desatualizada em relação à API. O esquema de segurança Bearer/JWT foi declarado uma vez, e o Swagger UI envia o token em todas as requisições.
 - **Banco versionado com Flyway**: as tabelas são criadas por migrations SQL numeradas (`src/main/resources/db/migration`), que o Flyway executa em ordem ao iniciar a aplicação e registra na tabela `flyway_schema_history`. Cada mudança no banco vira uma nova migration, com histórico no Git, e migrations já aplicadas nunca são editadas. O Hibernate fica em modo `validate`: não cria nem altera tabelas, só confere se as entidades batem com o banco, e a aplicação não sobe se houver divergência.
 - **Deploy com Docker no Render e banco no Neon**: o Render constrói a imagem a partir do mesmo `Dockerfile` usado localmente, a cada push na branch `main`. O banco fica no Neon, com conexão criptografada (`sslmode=require`), e o Flyway cria as tabelas na primeira subida. Credenciais e a chave do JWT ficam só nas variáveis de ambiente do serviço. A porta vem da variável `PORT` definida pela plataforma, e `forward-headers-strategy` faz a aplicação reconhecer o HTTPS do proxy, para o Swagger funcionar corretamente.
-- **CORS com origens explícitas**: a API só aceita chamadas de navegador vindas das origens listadas em `CORS_ORIGENS`, em vez de liberar qualquer site com `*`. O Spring Security responde a requisição de preflight (`OPTIONS`) antes de exigir o token, e só os métodos e headers usados pela API são permitidos. Para liberar um novo front-end, basta configurar a variável de ambiente, sem mudar o código.
+- **CORS com origens explícitas**: a API só aceita chamadas de navegador vindas das origens listadas em `CORS_ORIGENS`, em vez de liberar qualquer site com `*`. O Spring Security responde a requisição de preflight (`OPTIONS`) antes de exigir o token, e só os métodos e headers usados pela API são permitidos. Para liberar um novo front-end, basta configurar a variável de ambiente, sem mudar o código. Foi assim que o front publicado no GitHub Pages (`https://lucasryan-dev.github.io`) foi liberado em produção.
 - **PostgreSQL com usuário dedicado**: a aplicação acessa o banco com um usuário próprio, sem privilégios de administrador. As credenciais e a chave do JWT podem ser definidas por variáveis de ambiente, para que segredos reais nunca fiquem no código.
 
 ## 📖 Documentação interativa (Swagger)
@@ -674,6 +678,8 @@ Os testes são divididos em duas camadas:
 - [x] Deploy na nuvem (Render + Neon), com a documentação pública no Swagger
 - [x] Autenticação com JWT (Spring Security), com cadastro e login
 - [x] Dados isolados por usuário, incluindo categorias próprias
+- [x] Front-end em HTML, CSS e JavaScript consumindo a API, publicado no GitHub Pages
+- [ ] Front-end em Angular
 - [ ] Dicas personalizadas com IA (Spring AI), usando as regras atuais como base e sem enviar dados pessoais
 
 ## 👤 Autor
