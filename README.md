@@ -680,6 +680,8 @@ Os testes são divididos em duas camadas:
 - [x] Dados isolados por usuário, incluindo categorias próprias
 - [x] Front-end em HTML, CSS e JavaScript consumindo a API, publicado no GitHub Pages
 - [ ] Front-end em Angular
+- [ ] Recuperação de senha por e-mail, com token de uso único e validade curta
+- [x] Corrigir o nome do campo `timestamp` no `ErroResponse`
 - [ ] Dicas personalizadas com IA (Spring AI), usando as regras atuais como base e sem enviar dados pessoais
 
 ## 👤 Autor
