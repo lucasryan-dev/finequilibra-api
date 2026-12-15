@@ -22,7 +22,7 @@ public class UsuarioController {
     @Operation(summary = "Mostrar o perfil do usuário logado")
     @GetMapping("/me")
     public UsuarioResponse buscarPerfil(@AuthenticationPrincipal Jwt jwt) {
-        return usuarioService.buscaPerfil(usuarioId(jwt));
+        return usuarioService.buscarPerfil(usuarioId(jwt));
     }
 
     private Long usuarioId(Jwt jwt) {
