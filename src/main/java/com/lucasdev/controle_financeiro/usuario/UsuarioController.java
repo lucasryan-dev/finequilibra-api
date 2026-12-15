@@ -4,6 +4,7 @@ import com.lucasdev.controle_financeiro.auth.UsuarioResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -33,5 +34,13 @@ public class UsuarioController {
     public UsuarioResponse atualizarPerfil(@Valid @RequestBody AtualizarPerfilRequest request,
                                            @AuthenticationPrincipal Jwt jwt) {
         return usuarioService.atualizarPerfil(usuarioId(jwt), request);
+    }
+
+    @Operation(summary = "Troca a senha do usuário logado")
+    @PutMapping("/me/senha")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void alterarSenha(@Valid @RequestBody AlterarSenhaRequest request,
+                                        @AuthenticationPrincipal Jwt jwt) {
+        usuarioService.alterarSenha(usuarioId(jwt), request);
     }
 }

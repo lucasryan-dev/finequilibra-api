@@ -7,7 +7,7 @@ public record ErroResponse(
         int status,
         String mensagem,
         Map<String, String> campos,
-        LocalDateTime timnestamp
+        LocalDateTime timestamp
 ) {
     public ErroResponse(int status, String mensagem){
         this(status, mensagem, null, LocalDateTime.now());

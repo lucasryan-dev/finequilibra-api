@@ -72,4 +72,10 @@ public class GlobalExceptionHandler {
         return new ErroResponse(401, ex.getMessage());
     }
 
+    @ExceptionHandler(RegraNegocioException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErroResponse tratarRegraNegocio(RegraNegocioException ex) {
+        return new ErroResponse(400, ex.getMessage());
+    }
+
 }
