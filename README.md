@@ -75,6 +75,7 @@ src/main/java/com/lucasdev/controle_financeiro/
 │   ├── CredenciaisInvalidasException.java   # login com e-mail ou senha errados (401)
 │   ├── ErroResponse.java                    # formato padrão das respostas de erro
 │   ├── RecursoNaoEncontradoException.java   # exceção de recurso inexistente (404)
+│   ├── RegraNegocioException.java           # regra de negócio violada, como senha atual errada (400)
 │   └── GlobalExceptionHandler.java          # tratamento global de erros
 ├── relatorio/
 │   ├── ResumoMensalResponse.java            # DTO do resumo do mês
@@ -95,7 +96,11 @@ src/main/java/com/lucasdev/controle_financeiro/
     └── TransacaoController.java    # endpoints REST
 └── usuario/
     ├── Usuario.java                # entidade JPA (senha guardada como hash)
-    └── UsuarioRepository.java      # acesso ao banco
+    ├── UsuarioRepository.java      # acesso ao banco
+    ├── AtualizarPerfilRequest.java # DTO para editar nome e e-mail
+    ├── AlterarSenhaRequest.java    # DTO para trocar a senha (pede a senha atual)
+    ├── UsuarioService.java         # regras do perfil: editar, trocar senha e excluir conta
+    └── UsuarioController.java      # endpoints do perfil (/usuarios/me)
 ```
 
 Na raiz do projeto ficam também o `Dockerfile` (imagem da aplicação), o `docker-compose.yml` (aplicação + PostgreSQL) e o `.dockerignore`.
@@ -193,6 +198,24 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 ```
 
 Sem token, ou com um token inválido ou expirado, a resposta é `401 Unauthorized`. Cada usuário só enxerga e altera as **próprias** transações e categorias.
+
+### 👤 Perfil
+
+Todos os endpoints do perfil usam `/usuarios/me`: o usuário vem do **token**, nunca da URL, então cada pessoa só acessa a própria conta.
+
+| Método | Endpoint | Descrição | Sucesso | Erros |
+|---|---|---|---|---|
+| `GET` | `/usuarios/me` | Mostra o perfil (sem a senha) | `200 OK` | `404` |
+| `PUT` | `/usuarios/me` | Edita o nome e o e-mail | `200 OK` | `400`, `409` |
+| `PUT` | `/usuarios/me/senha` | Troca a senha, confirmando a senha atual | `204 No Content` | `400` |
+| `DELETE` | `/usuarios/me` | Exclui a conta e todos os dados do usuário | `204 No Content` | `404` |
+
+**Trocar a senha** `PUT /usuarios/me/senha`
+```json
+{ "senhaAtual": "senhadaana123", "novaSenha": "novasenhadaana456" }
+```
+
+A senha atual errada devolve `400` (e não `401`), para o front não tratar o erro como sessão expirada e deslogar o usuário. A exclusão da conta apaga, em uma única transação, as transações, as categorias e o usuário, nessa ordem, por causa das chaves estrangeiras.
 
 ### Transações, categorias e relatórios
 
@@ -609,6 +632,17 @@ Os testes são divididos em duas camadas:
 | Buscar transação inexistente | a API responde `404` |
 | Atualizar | os dados mudam, mas o id da transação é mantido |
 
+**Perfil**
+
+| Cenário testado | Garante que |
+|---|---|
+| Ver o perfil | devolve o nome e o e-mail do usuário |
+| Usuário inexistente | a API responde `404` |
+| E-mail de outra pessoa | a API recusa com `409` e o e-mail não muda |
+| Senha atual errada | a API recusa com `400` e a nova senha nunca é criptografada |
+| Troca de senha | a senha nova é salva como **hash**, nunca em texto |
+| Excluir a conta | apaga transações, categorias e usuário **nessa ordem** (verificado com `InOrder`) |
+
 ### Testes da camada web (MockMvc)
 
 **Endpoints de categorias**
@@ -628,6 +662,15 @@ Os testes são divididos em duas camadas:
 | Criar transação | a API responde `201` com a transação e a categoria completa no JSON |
 | Buscar transação inexistente | a `RecursoNaoEncontradoException` vira `404`, usando o id da URL e o usuário do token |
 | Valor negativo | a API responde `400` com o campo `valor` e a service nunca é chamada |
+
+**Endpoints do perfil**
+
+| Cenário testado | Garante que |
+|---|---|
+| Requisição sem token | a API responde `401` |
+| Ver o perfil | a API responde `200` e a senha **nunca** aparece no JSON |
+| Senha atual errada | a `RegraNegocioException` vira `400` com a mensagem, e não `401` |
+| Excluir a conta | a API responde `204` e chama a service com o usuário do token |
 
 **Endpoints de autenticação**
 
@@ -679,9 +722,11 @@ Os testes são divididos em duas camadas:
 - [x] Autenticação com JWT (Spring Security), com cadastro e login
 - [x] Dados isolados por usuário, incluindo categorias próprias
 - [x] Front-end em HTML, CSS e JavaScript consumindo a API, publicado no GitHub Pages
+- [x] Perfil do usuário: ver, editar nome e e-mail, trocar a senha e excluir a conta
+- [x] Testes do perfil (service e endpoints)
+- [x] Corrigir o nome do campo `timestamp` no `ErroResponse`
 - [ ] Front-end em Angular
 - [ ] Recuperação de senha por e-mail, com token de uso único e validade curta
-- [x] Corrigir o nome do campo `timestamp` no `ErroResponse`
 - [ ] Dicas personalizadas com IA (Spring AI), usando as regras atuais como base e sem enviar dados pessoais
 
 ## 👤 Autor
