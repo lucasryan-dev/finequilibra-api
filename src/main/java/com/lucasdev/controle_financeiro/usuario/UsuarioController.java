@@ -43,4 +43,11 @@ public class UsuarioController {
                                         @AuthenticationPrincipal Jwt jwt) {
         usuarioService.alterarSenha(usuarioId(jwt), request);
     }
+
+    @Operation(summary = "Exclui a conta do usuário logado e todos os seus dados")
+    @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluirConta(@AuthenticationPrincipal Jwt jwt){
+        usuarioService.excluirConta(usuarioId(jwt));
+    }
 }

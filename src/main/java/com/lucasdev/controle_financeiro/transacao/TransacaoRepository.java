@@ -60,4 +60,6 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long>,
                                      @Param("fim") LocalDate fim);
 
     Optional<Transacao> findByIdAndUsuarioId(Long id, Long usuarioId);
+
+    void deleteByUsuarioId(Long usuarioId);
 }

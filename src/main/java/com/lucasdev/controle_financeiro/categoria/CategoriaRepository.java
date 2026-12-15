@@ -14,4 +14,6 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
     Optional<Categoria> findByIdAndUsuarioId(Long id, Long usuarioId);
 
     List<Categoria> findAllByUsuarioIdOrderByNomeAsc(Long usuarioId);
+
+    void deleteByUsuarioId(Long usuarioId);
 }
