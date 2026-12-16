@@ -24,6 +24,12 @@ public class Usuario {
     @Column(nullable = false)
     private String senha;
 
+    @Column(length = 500)
+    private String descricao;
+
+    @Column(name = "foto_url", length = 500)
+    private String fotoUrl;
+
     public Usuario(String nome, String email, String senha){
         this.nome = nome;
         this.email = email;

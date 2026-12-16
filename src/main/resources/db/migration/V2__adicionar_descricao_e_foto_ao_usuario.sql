@@ -1,0 +1,2 @@
+ALTER TABLE usuario ADD COLUMN descricao VARCHAR(500);
+ALTER TABLE usuario ADD COLUMN foto_url VARCHAR(500);
