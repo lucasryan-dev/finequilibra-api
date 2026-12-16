@@ -728,6 +728,8 @@ Os testes são divididos em duas camadas:
 - [ ] Front-end em Angular
 - [ ] Recuperação de senha por e-mail, com token de uso único e validade curta
 - [ ] Dicas personalizadas com IA (Spring AI), usando as regras atuais como base e sem enviar dados pessoais
+- [x] Descrição no perfil, com a migration V2 (colunas `descricao` e `foto_url`)
+- [ ] Foto do perfil com upload para o Cloudinary
 
 ## 👤 Autor
 
