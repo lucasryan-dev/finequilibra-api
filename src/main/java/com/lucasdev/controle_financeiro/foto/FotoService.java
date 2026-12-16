@@ -23,6 +23,7 @@ public class FotoService {
             Map<?, ?> resultado = cloudinary.uploader().upload(
                     arquivo.getBytes(),
                     ObjectUtils.asMap(
+                            "resource_type", "image",             // o Cloudinary confere se é mesmo uma imagem
                             "folder", "finequilibra/perfis",
                             "public_id", "usuario-" + usuarioId, // um nome fixo por usuário
                             "overwrite", true,                    // a foto nova substitui a antiga
@@ -30,7 +31,7 @@ public class FotoService {
                                     .width(400).height(400).crop("fill").gravity("face")
                     )
             );
-            return (String) resultado.get("secure_url"); // a URL com https
+            return (String) resultado.get("secure_url");
         } catch (IOException e) {
             throw new IllegalStateException("Não foi possível enviar a foto", e);
         }

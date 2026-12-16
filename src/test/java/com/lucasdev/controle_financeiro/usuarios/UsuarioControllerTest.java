@@ -12,7 +12,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
+import org.springframework.mock.web.MockMultipartFile;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -75,5 +76,18 @@ class UsuarioControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(service).excluirConta(1L);
+    }
+
+    @Test
+    void deveEnviarFoto() throws Exception {
+        MockMultipartFile foto = new MockMultipartFile("foto", "eu.png", "image/png", new byte[]{1, 2, 3});
+        when(service.atualizarFoto(eq(1L), any()))
+                .thenReturn(new UsuarioResponse(1L, "Lucas", "lucas@email.com", null, "https://exemplo.com/usuario-1.png"));
+
+        mockMvc.perform(multipart("/usuarios/me/foto")
+                        .file(foto)
+                        .with(jwt().jwt(token -> token.subject("1"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fotoUrl").value("https://exemplo.com/usuario-1.png"));
     }
 }

@@ -32,6 +32,7 @@ A API já tem um front-end que a consome: **[lucasryan-dev.github.io/finequilibr
 - **Docker e Docker Compose**: containerização da aplicação e do banco
 - **springdoc-openapi (Swagger UI)**: documentação interativa da API
 - **Render e Neon**: deploy da API (container Docker) e banco PostgreSQL gerenciado na nuvem
+- **Cloudinary**: armazenamento das fotos de perfil, com corte automático em 400×400 centralizado no rosto
 
 ## 📐 Arquitetura
 
@@ -70,6 +71,9 @@ src/main/java/com/lucasdev/controle_financeiro/
 │   ├── CategoriaService.java                # regras de negócio
 │   ├── CategoriaController.java             # endpoints REST
 │   └── CategoriasIniciais.java              # cria as categorias padrão de cada novo usuário
+├── foto/
+│   ├── CloudinaryConfig.java                # cria o cliente do Cloudinary a partir da CLOUDINARY_URL
+│   └── FotoService.java                     # envia a foto e devolve a URL
 ├── exception/
 │   ├── ConflitoException.java               # exceção de dado duplicado (409)
 │   ├── CredenciaisInvalidasException.java   # login com e-mail ou senha errados (401)
@@ -107,6 +111,7 @@ Na raiz do projeto ficam também o `Dockerfile` (imagem da aplicação), o `dock
 
 ### Decisões técnicas
 
+- **Fotos no Cloudinary, e não no banco nem no disco**: o disco do Render é apagado a cada deploy, e guardar imagens no banco o deixaria pesado. A API envia a foto ao Cloudinary e o banco guarda só a URL. Cada usuário tem um `public_id` fixo (`usuario-{id}`), então a foto nova substitui a antiga.
 - **`BigDecimal` para valores monetários**: evita os erros de arredondamento do `double` (ex.: `0.1 + 0.2 = 0.30000000000000004`).
 - **Receitas e despesas na mesma entidade**: diferenciadas pelo campo `tipo`, o que simplifica o cálculo do saldo. O valor é sempre positivo; o `tipo` define se ele soma ou subtrai.
 - **Enums salvos como texto** (`EnumType.STRING`): os dados continuam corretos mesmo se a ordem dos valores do enum mudar.
@@ -206,7 +211,8 @@ Todos os endpoints do perfil usam `/usuarios/me`: o usuário vem do **token**, n
 | Método | Endpoint | Descrição | Sucesso | Erros |
 |---|---|---|---|---|
 | `GET` | `/usuarios/me` | Mostra o perfil (sem a senha) | `200 OK` | `404` |
-| `PUT` | `/usuarios/me` | Edita o nome e o e-mail | `200 OK` | `400`, `409` |
+| `PUT` | `/usuarios/me` | Edita o nome, o e-mail e a descrição | `200 OK` | `400`, `409` |
+| `POST` | `/usuarios/me/foto` | Envia a foto de perfil (`multipart/form-data`, campo `foto`, JPG, PNG ou WEBP, até 2 MB) | `200 OK` | `400` |
 | `PUT` | `/usuarios/me/senha` | Troca a senha, confirmando a senha atual | `204 No Content` | `400` |
 | `DELETE` | `/usuarios/me` | Exclui a conta e todos os dados do usuário | `204 No Content` | `404` |
 
@@ -582,6 +588,7 @@ A API sobe em `http://localhost:8080`. Use o Postman, o Insomnia ou outro client
 | `JWT_SECRET` | chave de desenvolvimento | chave que assina os tokens (mínimo de 32 caracteres) |
 | `CORS_ORIGENS` | `http://127.0.0.1:5500,http://localhost:5500` | sites que podem chamar a API pelo navegador, separados por vírgula |
 | `PORT` | `8080` | porta da aplicação (definida automaticamente pelo Render) |
+| `CLOUDINARY_URL` | valor de desenvolvimento (o upload falha) | credenciais do Cloudinary, no formato `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` |
 
 Os valores padrão servem para desenvolvimento local. No Docker Compose, a aplicação usa `DB_URL` apontando para o serviço `db`. Em produção, defina as variáveis com credenciais seguras, principalmente a `JWT_SECRET`: quem tem a chave consegue gerar tokens válidos.
 
@@ -641,6 +648,8 @@ Os testes são divididos em duas camadas:
 | E-mail de outra pessoa | a API recusa com `409` e o e-mail não muda |
 | Senha atual errada | a API recusa com `400` e a nova senha nunca é criptografada |
 | Troca de senha | a senha nova é salva como **hash**, nunca em texto |
+| Foto que não é imagem | a API recusa com `400` e nada é enviado ao Cloudinary |
+| Foto válida | a URL devolvida pelo Cloudinary é salva no perfil |
 | Excluir a conta | apaga transações, categorias e usuário **nessa ordem** (verificado com `InOrder`) |
 
 ### Testes da camada web (MockMvc)
@@ -671,6 +680,7 @@ Os testes são divididos em duas camadas:
 | Ver o perfil | a API responde `200` e a senha **nunca** aparece no JSON |
 | Senha atual errada | a `RegraNegocioException` vira `400` com a mensagem, e não `401` |
 | Excluir a conta | a API responde `204` e chama a service com o usuário do token |
+| Enviar foto | o `multipart/form-data` com o campo `foto` responde `200` com a `fotoUrl` |
 
 **Endpoints de autenticação**
 
@@ -725,11 +735,11 @@ Os testes são divididos em duas camadas:
 - [x] Perfil do usuário: ver, editar nome e e-mail, trocar a senha e excluir a conta
 - [x] Testes do perfil (service e endpoints)
 - [x] Corrigir o nome do campo `timestamp` no `ErroResponse`
+- [x] Descrição no perfil, com a migration `V2` (colunas `descricao` e `foto_url`)
+- [x] Foto de perfil com upload para o Cloudinary, validando tipo e tamanho
 - [ ] Front-end em Angular
 - [ ] Recuperação de senha por e-mail, com token de uso único e validade curta
 - [ ] Dicas personalizadas com IA (Spring AI), usando as regras atuais como base e sem enviar dados pessoais
-- [x] Descrição no perfil, com a migration V2 (colunas `descricao` e `foto_url`)
-- [ ] Foto do perfil com upload para o Cloudinary
 
 ## 👤 Autor
 

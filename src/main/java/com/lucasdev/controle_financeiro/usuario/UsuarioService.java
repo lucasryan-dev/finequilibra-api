@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @Service
 public class UsuarioService {
 
@@ -57,6 +59,7 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse atualizarFoto(Long usuarioId, MultipartFile arquivo) {
+        validarFoto(arquivo);
         Usuario usuario = buscarUsuario(usuarioId);
 
         String url = fotoService.enviarFotoPerfil(arquivo, usuarioId);
@@ -96,5 +99,17 @@ public class UsuarioService {
             return null;
         }
         return texto.trim();
+    }
+
+    private static final List<String> TIPOS_DE_FOTO = List.of("image/jpeg", "image/png", "image/webp");
+
+    private void validarFoto(MultipartFile arquivo) {
+        if (arquivo == null || arquivo.isEmpty()) {
+            throw new RegraNegocioException("Escolha uma foto para enviar");
+        }
+
+        if (!TIPOS_DE_FOTO.contains(arquivo.getContentType())) {
+            throw new RegraNegocioException("A foto deve ser JPG, PNG ou WEBP");
+        }
     }
 }

@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.Optional;
 
@@ -135,5 +136,31 @@ class UsuarioServiceTest {
         ordem.verify(transacaoRepository).deleteByUsuarioId(USUARIO_ID);
         ordem.verify(categoriaRepository).deleteByUsuarioId(USUARIO_ID);
         ordem.verify(usuarioRepository).delete(usuario);
+    }
+
+    @Test
+    void naoDeveAceitarArquivoQueNaoEImagem() {
+        // DADO: um PDF no lugar da foto
+        MockMultipartFile pdf = new MockMultipartFile("foto", "documento.pdf", "application/pdf", new byte[]{1, 2, 3});
+
+        // QUANDO / ENTÃO
+        assertThatThrownBy(() -> usuarioService.atualizarFoto(USUARIO_ID, pdf))
+                .isInstanceOf(RegraNegocioException.class);
+        verify(fotoService, never()).enviarFotoPerfil(any(), any()); // nada foi para o Cloudinary
+    }
+
+    @Test
+    void deveSalvarUrlDaFoto() {
+        // DADO: uma imagem válida e o Cloudinary devolvendo uma URL
+        MockMultipartFile foto = new MockMultipartFile("foto", "eu.png", "image/png", new byte[]{1, 2, 3});
+        when(usuarioRepository.findById(USUARIO_ID)).thenReturn(Optional.of(usuario));
+        when(fotoService.enviarFotoPerfil(foto, USUARIO_ID)).thenReturn("https://exemplo.com/usuario-1.png");
+
+        // QUANDO
+        UsuarioResponse resposta = usuarioService.atualizarFoto(USUARIO_ID, foto);
+
+        // ENTÃO
+        assertThat(resposta.fotoUrl()).isEqualTo("https://exemplo.com/usuario-1.png");
+        assertThat(usuario.getFotoUrl()).isEqualTo("https://exemplo.com/usuario-1.png");
     }
 }
