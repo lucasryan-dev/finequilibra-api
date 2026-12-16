@@ -83,7 +83,7 @@ class UsuarioServiceTest {
         // DADO: o e-mail novo já é de outro usuário
         when(usuarioRepository.findById(USUARIO_ID)).thenReturn(Optional.of(usuario));
         when(usuarioRepository.existsByEmailAndIdNot("outro@email.com", USUARIO_ID)).thenReturn(true);
-        AtualizarPerfilRequest request = new AtualizarPerfilRequest("Lucas", "outro@email.com");
+        AtualizarPerfilRequest request = new AtualizarPerfilRequest("Lucas", "outro@email.com", null);
 
         // QUANDO / ENTÃO
         assertThatThrownBy(() -> usuarioService.atualizarPerfil(USUARIO_ID, request))

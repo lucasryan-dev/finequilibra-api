@@ -45,6 +45,7 @@ public class UsuarioService {
 
         usuario.setNome(request.nome().trim());
         usuario.setEmail(email);
+        usuario.setDescricao(limparTexto(request.descricao()));
 
         return UsuarioResponse.from(usuario);
     }
@@ -72,5 +73,13 @@ public class UsuarioService {
     private Usuario buscarUsuario(Long usuarioId) {
         return usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+    }
+
+    // null ou só espaços viram null; o resto perde os espaços das pontas
+    private String limparTexto(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        return texto.trim();
     }
 }

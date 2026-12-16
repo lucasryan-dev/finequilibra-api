@@ -43,7 +43,7 @@ class UsuarioControllerTest {
 
     @Test
     void deveRetornarPerfilSemSenha() throws Exception {
-        when(service.buscarPerfil(1L)).thenReturn(new UsuarioResponse(1L, "Lucas", "lucas@email.com"));
+        when(service.buscarPerfil(1L)).thenReturn(new UsuarioResponse(1L, "Lucas", "lucas@email.com", null, null));
 
         mockMvc.perform(get("/usuarios/me")
                         .with(jwt().jwt(token -> token.subject("1"))))

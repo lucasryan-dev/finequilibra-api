@@ -33,7 +33,7 @@ class AuthControllerTest {
     @Test
     void deveRegistrarUsuarioSemPrecisarDeToken() throws Exception {
         when(service.registrar(any(RegistroRequest.class)))
-                .thenReturn(new UsuarioResponse(1L, "Ana Souza", "ana@email.com"));
+                .thenReturn(new UsuarioResponse(1L, "Ana Souza", "ana@email.com", null, null));
 
         mockMvc.perform(post("/auth/registro")
                         .contentType(MediaType.APPLICATION_JSON)
