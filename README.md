@@ -73,7 +73,7 @@ src/main/java/com/lucasdev/controle_financeiro/
 │   └── CategoriasIniciais.java              # cria as categorias padrão de cada novo usuário
 ├── foto/
 │   ├── CloudinaryConfig.java                # cria o cliente do Cloudinary a partir da CLOUDINARY_URL
-│   └── FotoService.java                     # envia a foto e devolve a URL
+│   └── FotoService.java                     # envia a foto para a pasta do ambiente e devolve a URL
 ├── exception/
 │   ├── ConflitoException.java               # exceção de dado duplicado (409)
 │   ├── CredenciaisInvalidasException.java   # login com e-mail ou senha errados (401)
@@ -111,7 +111,7 @@ Na raiz do projeto ficam também o `Dockerfile` (imagem da aplicação), o `dock
 
 ### Decisões técnicas
 
-- **Fotos no Cloudinary, e não no banco nem no disco**: o disco do Render é apagado a cada deploy, e guardar imagens no banco o deixaria pesado. A API envia a foto ao Cloudinary e o banco guarda só a URL. Cada usuário tem um `public_id` fixo (`usuario-{id}`), então a foto nova substitui a antiga.
+- **Fotos no Cloudinary, e não no banco nem no disco**: o disco do Render é apagado a cada deploy, e guardar imagens no banco o deixaria pesado. A API envia a foto ao Cloudinary e o banco guarda só a URL. Cada usuário tem um `public_id` fixo (`usuario-{id}`), então a foto nova substitui a antiga. Cada ambiente usa uma pasta própria (`CLOUDINARY_PASTA`): como o banco local e o de produção têm ids repetidos, uma pasta compartilhada faria um teste local substituir a foto de um usuário real.
 - **`BigDecimal` para valores monetários**: evita os erros de arredondamento do `double` (ex.: `0.1 + 0.2 = 0.30000000000000004`).
 - **Receitas e despesas na mesma entidade**: diferenciadas pelo campo `tipo`, o que simplifica o cálculo do saldo. O valor é sempre positivo; o `tipo` define se ele soma ou subtrai.
 - **Enums salvos como texto** (`EnumType.STRING`): os dados continuam corretos mesmo se a ordem dos valores do enum mudar.
@@ -589,6 +589,7 @@ A API sobe em `http://localhost:8080`. Use o Postman, o Insomnia ou outro client
 | `CORS_ORIGENS` | `http://127.0.0.1:5500,http://localhost:5500` | sites que podem chamar a API pelo navegador, separados por vírgula |
 | `PORT` | `8080` | porta da aplicação (definida automaticamente pelo Render) |
 | `CLOUDINARY_URL` | valor de desenvolvimento (o upload falha) | credenciais do Cloudinary, no formato `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` |
+| `CLOUDINARY_PASTA` | `finequilibra/dev/perfis` | pasta das fotos no Cloudinary; em produção, `finequilibra/perfis`, para os testes locais não substituírem as fotos reais |
 
 Os valores padrão servem para desenvolvimento local. No Docker Compose, a aplicação usa `DB_URL` apontando para o serviço `db`. Em produção, defina as variáveis com credenciais seguras, principalmente a `JWT_SECRET`: quem tem a chave consegue gerar tokens válidos.
 

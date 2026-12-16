@@ -3,6 +3,7 @@ package com.lucasdev.controle_financeiro.foto;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.Transformation;
 import com.cloudinary.utils.ObjectUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -13,18 +14,19 @@ import java.util.Map;
 public class FotoService {
 
     private final Cloudinary cloudinary;
+    private final String pasta;
 
-    public FotoService(Cloudinary cloudinary) {
+    public FotoService(Cloudinary cloudinary, @Value("${cloudinary.pasta}") String pasta) {
         this.cloudinary = cloudinary;
+        this.pasta = pasta;
     }
-
     public String enviarFotoPerfil(MultipartFile arquivo, Long usuarioId) {
         try {
             Map<?, ?> resultado = cloudinary.uploader().upload(
                     arquivo.getBytes(),
                     ObjectUtils.asMap(
                             "resource_type", "image",             // o Cloudinary confere se é mesmo uma imagem
-                            "folder", "finequilibra/perfis",
+                            "folder", pasta,
                             "public_id", "usuario-" + usuarioId, // um nome fixo por usuário
                             "overwrite", true,                    // a foto nova substitui a antiga
                             "transformation", new Transformation<>()
