@@ -5,10 +5,12 @@ import com.lucasdev.controle_financeiro.categoria.CategoriaRepository;
 import com.lucasdev.controle_financeiro.exception.ConflitoException;
 import com.lucasdev.controle_financeiro.exception.RecursoNaoEncontradoException;
 import com.lucasdev.controle_financeiro.exception.RegraNegocioException;
+import com.lucasdev.controle_financeiro.foto.FotoService;
 import com.lucasdev.controle_financeiro.transacao.TransacaoRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class UsuarioService {
@@ -17,15 +19,18 @@ public class UsuarioService {
     private final TransacaoRepository transacaoRepository;
     private final CategoriaRepository categoriaRepository;
     private final PasswordEncoder passwordEncoder;
+    private final FotoService fotoService;
 
     public UsuarioService(UsuarioRepository usuarioRepository,
                           TransacaoRepository transacaoRepository,
                           CategoriaRepository categoriaRepository,
-                          PasswordEncoder passwordEncoder) {
+                          PasswordEncoder passwordEncoder,
+                          FotoService fotoService) {
         this.usuarioRepository = usuarioRepository;
         this.transacaoRepository = transacaoRepository;
         this.categoriaRepository = categoriaRepository;
         this.passwordEncoder = passwordEncoder;
+        this.fotoService = fotoService;
     }
 
     public UsuarioResponse buscarPerfil(Long usuarioId) {
@@ -46,6 +51,16 @@ public class UsuarioService {
         usuario.setNome(request.nome().trim());
         usuario.setEmail(email);
         usuario.setDescricao(limparTexto(request.descricao()));
+
+        return UsuarioResponse.from(usuario);
+    }
+
+    @Transactional
+    public UsuarioResponse atualizarFoto(Long usuarioId, MultipartFile arquivo) {
+        Usuario usuario = buscarUsuario(usuarioId);
+
+        String url = fotoService.enviarFotoPerfil(arquivo, usuarioId);
+        usuario.setFotoUrl(url);
 
         return UsuarioResponse.from(usuario);
     }

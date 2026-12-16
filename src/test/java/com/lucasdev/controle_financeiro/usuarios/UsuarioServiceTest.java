@@ -5,6 +5,7 @@ import com.lucasdev.controle_financeiro.categoria.CategoriaRepository;
 import com.lucasdev.controle_financeiro.exception.ConflitoException;
 import com.lucasdev.controle_financeiro.exception.RecursoNaoEncontradoException;
 import com.lucasdev.controle_financeiro.exception.RegraNegocioException;
+import com.lucasdev.controle_financeiro.foto.FotoService;
 import com.lucasdev.controle_financeiro.transacao.TransacaoRepository;
 import com.lucasdev.controle_financeiro.usuario.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,9 @@ class UsuarioServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private FotoService fotoService;
 
     @InjectMocks
     private UsuarioService usuarioService;
