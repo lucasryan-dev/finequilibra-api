@@ -16,6 +16,20 @@ spring:
     multipart:
       max-file-size: 2MB
       max-request-size: 2MB
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${EMAIL_USUARIO:}
+    password: ${EMAIL_SENHA:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 
 jwt:
   secret: ${JWT_SECRET:chave-de-desenvolvimento-troque-em-producao-1234567890}
@@ -31,3 +45,6 @@ cors:
 cloudinary:
   url: ${CLOUDINARY_URL:cloudinary://chave:segredo@nuvem-de-desenvolvimento}
   pasta: ${CLOUDINARY_PASTA:finequilibra/dev/perfis}
+
+app:
+  front-url: ${FRONT_URL:http://localhost:5500}

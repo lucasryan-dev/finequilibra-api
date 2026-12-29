@@ -1,5 +1,6 @@
 package com.lucasdev.controle_financeiro.recuperacao;
 
+import com.lucasdev.controle_financeiro.email.EmailService;
 import com.lucasdev.controle_financeiro.exception.RegraNegocioException;
 import com.lucasdev.controle_financeiro.usuario.Usuario;
 import com.lucasdev.controle_financeiro.usuario.UsuarioRepository;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -36,15 +38,19 @@ class RecuperacaoSenhaServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private EmailService emailService;
+
     private RecuperacaoSenhaService service;
 
     @BeforeEach
     void setUp() {
-        service = new RecuperacaoSenhaService(usuarioRepository, tokenRepository, passwordEncoder);
+        service = new RecuperacaoSenhaService(
+                usuarioRepository, tokenRepository, passwordEncoder, emailService, "http://localhost:5500");
     }
 
     @Test
-    void deveSalvarApenasOHashDoTokenComValidadeDe30Minutos() {
+    void deveSalvarApenasOHashDoTokenEEnviarOLinkPorEmail() {
         Usuario usuario = mock(Usuario.class);
         when(usuarioRepository.findByEmail("ana@email.com")).thenReturn(Optional.of(usuario));
 
@@ -60,15 +66,19 @@ class RecuperacaoSenhaServiceTest {
                 .isAfter(Instant.now().plus(Duration.ofMinutes(29)))
                 .isBefore(Instant.now().plus(Duration.ofMinutes(31)));
         assertThat(salvo.isUsado()).isFalse();
+
+        verify(emailService).enviarRecuperacaoSenha(
+                any(), any(), startsWith("http://localhost:5500/redefinir-senha.html?token="));
     }
 
     @Test
-    void naoDeveSalvarTokenQuandoEmailNaoExiste() {
+    void naoDeveSalvarTokenNemEnviarEmailQuandoEmailNaoExiste() {
         when(usuarioRepository.findByEmail("ninguem@email.com")).thenReturn(Optional.empty());
 
         service.solicitarRecuperacao("ninguem@email.com");
 
         verify(tokenRepository, never()).save(any());
+        verify(emailService, never()).enviarRecuperacaoSenha(any(), any(), any());
     }
 
     @Test
