@@ -5,6 +5,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/controle_financeiro}
     username: ${DB_USERNAME:financeiro}
     password: ${DB_PASSWORD:financeiro}
+    hikari:
+      minimum-idle: 0
+      idle-timeout: 60000
+      maximum-pool-size: 5
   jpa:
     hibernate:
       ddl-auto: validate
