@@ -33,6 +33,7 @@ A API já tem um front-end que a consome: **[lucasryan-dev.github.io/finequilibr
 - **springdoc-openapi (Swagger UI)**: documentação interativa da API
 - **Render e Neon**: deploy da API (container Docker) e banco PostgreSQL gerenciado na nuvem
 - **Cloudinary**: armazenamento das fotos de perfil, com corte automático em 400×400 centralizado no rosto
+- **Spring Mail (`JavaMailSender`) com Gmail SMTP**: envio do e-mail de recuperação de senha
 
 ## 📐 Arquitetura
 
@@ -71,9 +72,17 @@ src/main/java/com/lucasdev/controle_financeiro/
 │   ├── CategoriaService.java                # regras de negócio
 │   ├── CategoriaController.java             # endpoints REST
 │   └── CategoriasIniciais.java              # cria as categorias padrão de cada novo usuário
+├── email/
+│   └── EmailService.java                    # envia o e-mail de recuperação (no modo DEV, só mostra o link no log)
 ├── foto/
 │   ├── CloudinaryConfig.java                # cria o cliente do Cloudinary a partir da CLOUDINARY_URL
 │   └── FotoService.java                     # envia a foto para a pasta do ambiente e devolve a URL
+├── recuperacao/
+│   ├── TokenRecuperacaoSenha.java           # entidade JPA: hash do token, validade e uso único
+│   ├── TokenRecuperacaoSenhaRepository.java # busca o token pelo hash
+│   ├── EsqueciSenhaRequest.java / RedefinirSenhaRequest.java
+│   ├── RecuperacaoSenhaService.java         # gera o token, envia o link e troca a senha
+│   └── RecuperacaoSenhaController.java      # endpoints públicos /auth/esqueci-senha e /auth/redefinir-senha
 ├── exception/
 │   ├── ConflitoException.java               # exceção de dado duplicado (409)
 │   ├── CredenciaisInvalidasException.java   # login com e-mail ou senha errados (401)
@@ -111,6 +120,10 @@ Na raiz do projeto ficam também o `Dockerfile` (imagem da aplicação), o `dock
 
 ### Decisões técnicas
 
+- **Recuperação de senha com token de uso único**: o token tem 32 bytes gerados com `SecureRandom` e vai no link do e-mail em Base64 URL-safe. No banco fica **só o hash SHA-256** dele, então um vazamento do banco não permite usar os links. O token vale 30 minutos, é marcado como usado depois da troca, e token inexistente, expirado ou já usado recebem a mesma resposta (`400`, "Link inválido ou expirado").
+- **`esqueci-senha` sempre responde `204`**: exista o e-mail ou não, a resposta é a mesma, para não revelar quem tem conta (proteção contra enumeração de usuários).
+- **E-mail por SMTP com timeout curto**: o envio usa o `JavaMailSender` com o Gmail (porta 587, STARTTLS e senha de app) e desiste em 5 segundos se o servidor não responder. Uma falha no envio é registrada no log **sem o link**, porque log de produção nunca pode conter o token. Sem `EMAIL_USUARIO`, a aplicação entra em modo de desenvolvimento e só mostra o link no log local.
+- **Pool de conexões ajustado para o Neon**: o Neon desliga o banco depois de 5 minutos sem uso, mas o Hikari mantinha 10 conexões abertas o tempo todo, e o banco nunca desligava. Com `minimum-idle: 0` e `idle-timeout` de 1 minuto, as conexões paradas são fechadas e o banco pode suspender quando ninguém está usando o app, o que reduz o consumo de processamento.
 - **Fotos no Cloudinary, e não no banco nem no disco**: o disco do Render é apagado a cada deploy, e guardar imagens no banco o deixaria pesado. A API envia a foto ao Cloudinary e o banco guarda só a URL. Cada usuário tem um `public_id` fixo (`usuario-{id}`), então a foto nova substitui a antiga. Cada ambiente usa uma pasta própria (`CLOUDINARY_PASTA`): como o banco local e o de produção têm ids repetidos, uma pasta compartilhada faria um teste local substituir a foto de um usuário real.
 - **`BigDecimal` para valores monetários**: evita os erros de arredondamento do `double` (ex.: `0.1 + 0.2 = 0.30000000000000004`).
 - **Receitas e despesas na mesma entidade**: diferenciadas pelo campo `tipo`, o que simplifica o cálculo do saldo. O valor é sempre positivo; o `tipo` define se ele soma ou subtrai.
@@ -176,6 +189,8 @@ A especificação OpenAPI em JSON fica em `http://localhost:8080/v3/api-docs`. A
 |---|---|---|---|---|
 | `POST` | `/auth/registro` | Cria uma conta | `201 Created` | `400`, `409` |
 | `POST` | `/auth/login` | Faz login e devolve o token | `200 OK` | `400`, `401` |
+| `POST` | `/auth/esqueci-senha` | Envia por e-mail o link de redefinição de senha | `204 No Content` | `400` |
+| `POST` | `/auth/redefinir-senha` | Troca a senha usando o token do link | `204 No Content` | `400` |
 
 **Cadastro** `POST /auth/registro`
 ```json
@@ -195,6 +210,18 @@ A especificação OpenAPI em JSON fica em `http://localhost:8080/v3/api-docs`. A
   "expiraEm": "2026-11-21T19:30:00Z"
 }
 ```
+
+**Esqueci a senha** `POST /auth/esqueci-senha`
+```json
+{ "email": "ana@email.com" }
+```
+
+**Redefinir a senha** `POST /auth/redefinir-senha`
+```json
+{ "token": "token-recebido-no-link", "novaSenha": "novasenhadaana456" }
+```
+
+O link do e-mail leva à tela `redefinir-senha.html` do front, com o token na URL. O token vale 30 minutos e só pode ser usado uma vez.
 
 Todos os outros endpoints exigem o token no cabeçalho:
 
@@ -590,6 +617,9 @@ A API sobe em `http://localhost:8080`. Use o Postman, o Insomnia ou outro client
 | `PORT` | `8080` | porta da aplicação (definida automaticamente pelo Render) |
 | `CLOUDINARY_URL` | valor de desenvolvimento (o upload falha) | credenciais do Cloudinary, no formato `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` |
 | `CLOUDINARY_PASTA` | `finequilibra/dev/perfis` | pasta das fotos no Cloudinary; em produção, `finequilibra/perfis`, para os testes locais não substituírem as fotos reais |
+| `EMAIL_USUARIO` | vazio (modo DEV: o link aparece no log) | Gmail que envia os e-mails de recuperação |
+| `EMAIL_SENHA` | vazio | senha de app do Gmail (não é a senha da conta) |
+| `FRONT_URL` | `http://localhost:5500` | endereço do front, usado para montar o link do e-mail; em produção, `https://lucasryan-dev.github.io/finequilibra-web` |
 
 Os valores padrão servem para desenvolvimento local. No Docker Compose, a aplicação usa `DB_URL` apontando para o serviço `db`. Em produção, defina as variáveis com credenciais seguras, principalmente a `JWT_SECRET`: quem tem a chave consegue gerar tokens válidos.
 
@@ -652,6 +682,17 @@ Os testes são divididos em duas camadas:
 | Foto que não é imagem | a API recusa com `400` e nada é enviado ao Cloudinary |
 | Foto válida | a URL devolvida pelo Cloudinary é salva no perfil |
 | Excluir a conta | apaga transações, categorias e usuário **nessa ordem** (verificado com `InOrder`) |
+
+**Recuperação de senha**
+
+| Cenário testado | Garante que |
+|---|---|
+| Pedido com e-mail cadastrado | só o **hash** do token é salvo (64 caracteres), com validade de 30 minutos, e o link vai por e-mail |
+| E-mail não cadastrado | nenhum token é salvo e nenhum e-mail é enviado |
+| Token válido | a senha nova é salva como **hash** e o token fica marcado como usado |
+| Token inexistente | a API recusa com `400` e a senha nunca é criptografada |
+| Token já usado | a API recusa com `400` (uso único) |
+| Token expirado | a API recusa com `400` |
 
 ### Testes da camada web (MockMvc)
 
@@ -738,8 +779,10 @@ Os testes são divididos em duas camadas:
 - [x] Corrigir o nome do campo `timestamp` no `ErroResponse`
 - [x] Descrição no perfil, com a migration `V2` (colunas `descricao` e `foto_url`)
 - [x] Foto de perfil com upload para o Cloudinary, validando tipo e tamanho
+- [x] Recuperação de senha por e-mail, com token de uso único, hash SHA-256 e validade de 30 minutos (migration `V3`)
+- [x] Testes da recuperação de senha
+- [x] Pool de conexões ajustado para o banco do Neon poder suspender quando não está em uso
 - [ ] Front-end em Angular
-- [ ] Recuperação de senha por e-mail, com token de uso único e validade curta
 - [ ] Dicas personalizadas com IA (Spring AI), usando as regras atuais como base e sem enviar dados pessoais
 
 ## 👤 Autor
