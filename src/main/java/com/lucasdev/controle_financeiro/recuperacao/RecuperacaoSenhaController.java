@@ -25,4 +25,11 @@ public class RecuperacaoSenhaController {
     public void esqueciSenha(@RequestBody @Valid EsqueciSenhaRequest request) {
         recuperacaoSenhaService.solicitarRecuperacao(request.email());
     }
+
+    @PostMapping("/redefinir-senha")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void redefinirSenha(@RequestBody @Valid RedefinirSenhaRequest request) {
+        recuperacaoSenhaService.redefinirSenha(request.token(), request.novaSenha());
+    }
+
 }

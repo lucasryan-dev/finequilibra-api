@@ -1,8 +1,11 @@
 package com.lucasdev.controle_financeiro.recuperacao;
 
+import com.lucasdev.controle_financeiro.exception.RegraNegocioException;
+import com.lucasdev.controle_financeiro.usuario.Usuario;
 import com.lucasdev.controle_financeiro.usuario.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,11 +27,15 @@ public class RecuperacaoSenhaService {
     private final UsuarioRepository usuarioRepository;
     private final TokenRecuperacaoSenhaRepository tokenRepository;
     private final SecureRandom secureRandom = new SecureRandom();
+    private final PasswordEncoder passwordEncoder;
 
     public RecuperacaoSenhaService(UsuarioRepository usuarioRepository,
-                                   TokenRecuperacaoSenhaRepository tokenRepository) {
+                                   TokenRecuperacaoSenhaRepository tokenRepository,
+                                   PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
         this.tokenRepository = tokenRepository;
+        this.passwordEncoder = passwordEncoder;
+
     }
 
     @Transactional
@@ -59,5 +66,17 @@ public class RecuperacaoSenhaService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 indisponível", e);
         }
+    }
+
+    @Transactional
+    public void redefinirSenha(String token, String novaSenha) {
+        TokenRecuperacaoSenha tokenSalvo = tokenRepository.findByTokenHash(gerarHash(token))
+                .filter(TokenRecuperacaoSenha::estaValido)
+                .orElseThrow(() -> new RegraNegocioException("Link inválido ou expirado. Solicite um novo."));
+
+        Usuario usuario = tokenSalvo.getUsuario();
+        usuario.setSenha(passwordEncoder.encode(novaSenha));
+
+        tokenSalvo.marcarComoUsado();
     }
 }
